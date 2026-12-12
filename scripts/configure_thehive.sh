@@ -47,6 +47,8 @@ systemctl enable --now thehive
 
 echo "Waiting for services..."
 sleep 20
+systemctl restart cassandra  # re-check: it sometimes stops
+sleep 10
 for s in cassandra elasticsearch thehive; do
   printf '%-14s %s\n' "$s" "$(systemctl is-active "$s")"
 done

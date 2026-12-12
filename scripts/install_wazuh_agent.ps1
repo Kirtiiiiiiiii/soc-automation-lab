@@ -4,7 +4,7 @@
 param(
   [Parameter(Mandatory = $true)][string]$WazuhManager,
   [string]$AgentName = 'mydfir',
-  [string]$Version = '4.14.1-1'
+  [string]$Version = '4.14.1-1'   # must match your manager version (see dashboard > About)
 )
 $ErrorActionPreference = 'Stop'
 
