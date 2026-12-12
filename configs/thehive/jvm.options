@@ -1,0 +1,5 @@
+# /etc/elasticsearch/jvm.options.d/jvm.options
+# Limit Elasticsearch to 2 GB heap so it fits on an 8 GB VM with Cassandra and TheHive.
+-Dlog4j2.formatMsgNoLookups=true
+-Xms2g
+-Xmx2g

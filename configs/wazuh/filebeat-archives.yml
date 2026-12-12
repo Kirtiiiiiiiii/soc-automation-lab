@@ -1,0 +1,8 @@
+# In /etc/filebeat/filebeat.yml on the Wazuh manager, change the archives setting to true:
+filebeat.modules:
+  - module: wazuh
+    alerts:
+      enabled: true
+    archives:
+      enabled: true
+# Then: systemctl restart filebeat

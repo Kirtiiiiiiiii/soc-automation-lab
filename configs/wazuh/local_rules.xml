@@ -1,0 +1,15 @@
+<!-- Append to /var/ossec/etc/rules/local_rules.xml on the Wazuh manager -->
+<group name="local,sysmon,mimikatz,">
+
+  <!-- Fires on Sysmon Event ID 1 (process creation) when the PE's OriginalFileName is mimikatz.exe.
+       Matching OriginalFileName (not Image) means renaming the binary does not evade the rule. -->
+  <rule id="100002" level="15">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)mimikatz\.exe</field>
+    <description>Mimikatz Usage Detected</description>
+    <mitre>
+      <id>T1003</id>
+    </mitre>
+  </rule>
+
+</group>

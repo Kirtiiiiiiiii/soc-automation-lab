@@ -1,0 +1,29 @@
+<!-- Snippets for /var/ossec/etc/ossec.conf on the Wazuh MANAGER.
+     Each block goes inside the existing <ossec_config> element. Restart wazuh-manager after editing. -->
+<ossec_config>
+
+  <!-- A. (Part 4) Archive every event, not only those that match a rule.
+       Edit the existing <global> block: set these two values to yes. -->
+  <global>
+    <logall>yes</logall>
+    <logall_json>yes</logall_json>
+  </global>
+
+  <!-- B. (Part 5) Forward Mimikatz alerts to Shuffle.
+       Replace the hook_url with your Shuffle webhook URI. -->
+  <integration>
+    <name>shuffle</name>
+    <hook_url>https://shuffler.io/api/v1/hooks/webhook_REPLACE_ME</hook_url>
+    <rule_id>100002</rule_id>
+    <alert_format>json</alert_format>
+  </integration>
+
+  <!-- C. (Extension) Active response: drop traffic from an IP, never expires. -->
+  <active-response>
+    <command>firewall-drop</command>
+    <location>local</location>
+    <level>5</level>
+    <timeout>no</timeout>
+  </active-response>
+
+</ossec_config>

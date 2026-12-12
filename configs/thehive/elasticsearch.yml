@@ -1,0 +1,9 @@
+# /etc/elasticsearch/elasticsearch.yml — single-node Elasticsearch for TheHive
+# Replace THEHIVE_IP with the droplet's public IP.
+cluster.name: thehive
+node.name: node-1
+path.data: /var/lib/elasticsearch
+path.logs: /var/log/elasticsearch
+network.host: THEHIVE_IP
+http.port: 9200
+cluster.initial_master_nodes: ["node-1"]

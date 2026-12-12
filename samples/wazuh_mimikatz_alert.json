@@ -1,0 +1,49 @@
+{
+  "severity": 3,
+  "pretext": "WAZUH Alert",
+  "title": "Mimikatz Usage Detected",
+  "text": {
+    "win": {
+      "system": {
+        "eventID": "1",
+        "computer": "DESKTOP-LAB01",
+        "providerName": "Microsoft-Windows-Sysmon",
+        "channel": "Microsoft-Windows-Sysmon/Operational"
+      },
+      "eventdata": {
+        "image": "C:\\Users\\lab\\Downloads\\mimikatz_trunk\\x64\\youareawesome.exe",
+        "originalFileName": "mimikatz.exe",
+        "commandLine": "youareawesome.exe",
+        "user": "DESKTOP-LAB01\\lab",
+        "parentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "hashes": "SHA1=E3B6EA8C46FA831CEC6F235A5CF48B38A4AE8D69,MD5=29EFD64DD3C7FE1E2B022B7AD73A1BA5,SHA256=61C0810A23580CF492A6BA4F7654566108331E7A4134C968C2D6A05261B2D8A1,IMPHASH=55A3B6A2D7C6D8E3A2B1C0D9E8F7A6B5",
+        "processId": "4242",
+        "utcTime": "2026-12-12 13:49:00.000"
+      }
+    }
+  },
+  "rule_id": "100002",
+  "timestamp": "2026-12-12T13:49:00.000+0000",
+  "id": "1734011340.123456",
+  "all_fields": {
+    "timestamp": "2026-12-12T13:49:00.000+0000",
+    "rule": {
+      "level": 15,
+      "description": "Mimikatz Usage Detected",
+      "id": "100002",
+      "mitre": {"id": ["T1003"], "tactic": ["Credential Access"], "technique": ["OS Credential Dumping"]},
+      "groups": ["local", "sysmon", "mimikatz"]
+    },
+    "agent": {"id": "001", "name": "mydfir", "ip": "192.168.1.50"},
+    "manager": {"name": "wazuh"},
+    "id": "1734011340.123456",
+    "data": {
+      "win": {
+        "eventdata": {
+          "originalFileName": "mimikatz.exe",
+          "hashes": "SHA1=E3B6EA8C46FA831CEC6F235A5CF48B38A4AE8D69,MD5=29EFD64DD3C7FE1E2B022B7AD73A1BA5,SHA256=61C0810A23580CF492A6BA4F7654566108331E7A4134C968C2D6A05261B2D8A1,IMPHASH=55A3B6A2D7C6D8E3A2B1C0D9E8F7A6B5"
+        }
+      }
+    }
+  }
+}

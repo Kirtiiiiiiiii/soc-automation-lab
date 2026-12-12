@@ -1,0 +1,15 @@
+{
+  "type": "Internal",
+  "source": "Wazuh",
+  "sourceRef": "Rule:100002",
+  "title": "$exec.title",
+  "description": "Mimikatz detected on host: $exec.text.win.system.computer from user: $exec.text.win.eventdata.user. Process: $exec.text.win.eventdata.image. SHA256: $sha256_regex.group_0.# (VirusTotal malicious: $virustotal.body.data.attributes.last_analysis_stats.malicious)",
+  "severity": 2,
+  "tlp": 2,
+  "pap": 2,
+  "status": "New",
+  "date": "$exec.all_fields.timestamp",
+  "tags": ["T1003", "mimikatz", "wazuh"],
+  "summary": "Mimikatz activity detected on host: $exec.text.win.system.computer ProcessID: $exec.text.win.eventdata.processId CommandLine: $exec.text.win.eventdata.commandLine",
+  "flag": false
+}

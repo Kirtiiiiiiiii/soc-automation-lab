@@ -1,0 +1,13 @@
+# Values to change in /etc/cassandra/cassandra.yaml (scripts/configure_thehive.sh does this for you).
+# Replace THEHIVE_IP with the droplet's public IP.
+
+cluster_name: 'mydfir'
+listen_address: THEHIVE_IP
+rpc_address: THEHIVE_IP
+
+seed_provider:
+  - class_name: org.apache.cassandra.locator.SimpleSeedProvider
+    parameters:
+      - seeds: "THEHIVE_IP:7000"
+
+# Then: systemctl stop cassandra && rm -rf /var/lib/cassandra/* && systemctl start cassandra

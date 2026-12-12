@@ -1,0 +1,19 @@
+# Values to change in /etc/thehive/application.conf. Replace THEHIVE_IP.
+
+db.janusgraph {
+  storage {
+    backend = cql
+    hostname = ["THEHIVE_IP"]
+    cql {
+      cluster-name = mydfir    # must match cluster_name in cassandra.yaml
+      keyspace = thehive
+    }
+  }
+  index.search {
+    backend = elasticsearch
+    hostname = ["THEHIVE_IP"]
+    index-name = thehive
+  }
+}
+
+application.baseUrl = "http://THEHIVE_IP:9000"
