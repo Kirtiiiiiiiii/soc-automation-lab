@@ -15,6 +15,8 @@ jobs:
       - name: Validate configs
         run: python3 scripts/validate.py
       - name: Test alert payload builds
-        run: python3 scripts/send_test_alert.py --dry-run > /dev/null
+        run: |
+          python3 scripts/send_test_alert.py --dry-run > /dev/null
+          python3 scripts/send_test_alert.py --dry-run --sample ssh > /dev/null
       - name: ShellCheck
         run: shellcheck scripts/*.sh

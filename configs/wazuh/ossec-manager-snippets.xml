@@ -1,5 +1,7 @@
 <!-- Snippets for /var/ossec/etc/ossec.conf on the Wazuh MANAGER.
-     Each block goes inside the existing <ossec_config> element. Restart wazuh-manager after editing. -->
+     Each block goes inside the existing <ossec_config> element. Indent with spaces.
+     Back up first:  cp /var/ossec/etc/ossec.conf ~/ossec-backup.conf
+     Restart afterwards: systemctl restart wazuh-manager -->
 <ossec_config>
 
   <!-- A. (Part 4) Archive every event, not only those that match a rule.
@@ -9,8 +11,9 @@
     <logall_json>yes</logall_json>
   </global>
 
-  <!-- B. (Part 5) Forward Mimikatz alerts to Shuffle.
-       Replace the hook_url with your Shuffle webhook URI. -->
+  <!-- B. (Part 5) Send the Mimikatz alert to Shuffle. Paste right after </global>.
+       Replace hook_url with your Shuffle webhook URI (check for a doubled "http://https://").
+       The template's <level>3</level> is replaced with <rule_id> so only rule 100002 is sent. -->
   <integration>
     <name>shuffle</name>
     <hook_url>https://shuffler.io/api/v1/hooks/webhook_REPLACE_ME</hook_url>
@@ -18,12 +21,22 @@
     <alert_format>json</alert_format>
   </integration>
 
-  <!-- C. (Extension) Active response: drop traffic from an IP, never expires. -->
+  <!-- C. (Part 5, response) Drop traffic from the alert's srcip on the agent that raised it.
+       Through the API this command is called "firewall-drop0" (timeout suffix). -->
   <active-response>
     <command>firewall-drop</command>
     <location>local</location>
     <level>5</level>
     <timeout>no</timeout>
   </active-response>
+
+  <!-- D. (Homework) Send every alert of level 5 or higher (e.g. SSH brute force) to a
+       second Shuffle workflow. -->
+  <integration>
+    <name>shuffle</name>
+    <hook_url>https://shuffler.io/api/v1/hooks/webhook_REPLACE_ME_2</hook_url>
+    <level>5</level>
+    <alert_format>json</alert_format>
+  </integration>
 
 </ossec_config>

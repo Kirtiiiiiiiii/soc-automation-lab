@@ -3,9 +3,9 @@ Subject: Mimikatz Detected!
 Time: $exec.text.win.eventdata.utcTime
 Title: $exec.title
 Host: $exec.text.win.system.computer
+
+Optional extras:
 User: $exec.text.win.eventdata.user
-Process: $exec.text.win.eventdata.image
 SHA256: $sha256_regex.group_0.#
 VirusTotal malicious detections: $virustotal.body.data.attributes.last_analysis_stats.malicious
-
-An alert has been created in TheHive: http://<THEHIVE_IP>:9000
+TheHive: http://<THEHIVE_IP>:9000

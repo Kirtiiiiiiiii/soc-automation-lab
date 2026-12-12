@@ -1,11 +1,17 @@
 # SOC Automation Lab — Wazuh + Shuffle + TheHive
 
-A home-lab Security Operations Center that **detects, enriches, triages and alerts automatically**.
-A Windows 10 endpoint runs Sysmon and the Wazuh agent. When Mimikatz runs, Wazuh raises a custom
-high-severity alert. Shuffle (SOAR) receives the alert, pulls out the file hash and checks it on VirusTotal,
-then opens an alert in TheHive (case management) and emails the SOC analyst.
+[![validate](https://github.com/Kirtiiiiiiiii/soc-automation-lab/actions/workflows/validate.yml/badge.svg)](https://github.com/Kirtiiiiiiiii/soc-automation-lab/actions/workflows/validate.yml)
 
-Based on MyDFIR's *SOC Automation Project (Home Lab)* series (Parts 1–5).
+A home-lab Security Operations Center that **detects, enriches, triages, alerts and responds automatically**.
+
+- A **Windows 10** endpoint runs **Sysmon** and the **Wazuh agent**.
+- When **Mimikatz** runs, even renamed, a custom Wazuh rule (`100002`, level 15, MITRE T1003) fires.
+- **Shuffle** (SOAR) receives the alert, extracts the SHA256, checks it on **VirusTotal**, opens an alert
+  in **TheHive** (case management) and **emails the SOC analyst**.
+- Extension: for SSH brute force on an **Ubuntu** agent, Shuffle asks the analyst whether to block the
+  source IP, and on *yes* **Wazuh active response** drops it with `iptables`.
+
+Based on MyDFIR's 5-part *SOC Automation Project (Home Lab)* series.
 
 ## Architecture
 
@@ -17,7 +23,7 @@ flowchart LR
     S -- 4. enrich IOCs --> VT[VirusTotal]
     S -- 5. create alert --> H[TheHive]
     S -- 6. send email --> A[SOC Analyst]
-    A -- 7. respond --> S
+    A -- 7. approve response --> S
     S -- 8. response action --> WM
     WM -- 9. perform response --> W
 ```
@@ -25,97 +31,124 @@ flowchart LR
 | # | Flow |
 |---|------|
 | 1–2 | Wazuh agent ships Sysmon telemetry to the Wazuh manager |
-| 3 | Custom rule `100002` (Mimikatz) fires and the manager's integration posts the alert to a Shuffle webhook |
-| 4 | Shuffle extracts the SHA256 and queries VirusTotal |
-| 5 | Shuffle creates an alert in TheHive |
-| 6 | Shuffle emails the analyst with the details |
-| 7–9 | (Extension) analyst approves a response action, executed by Wazuh active response |
+| 3 | Rule `100002` (Mimikatz) fires; the manager's `shuffle` integration posts the alert to a webhook |
+| 4 | Shuffle regex-extracts the SHA256 and gets its VirusTotal report |
+| 5 | Shuffle creates an alert in TheHive (org `mydfir`) |
+| 6 | Shuffle emails the analyst (time, title, host) |
+| 7–9 | Analyst clicks "block" in a User Input email; Shuffle calls the Wazuh API (`firewall-drop0`); the agent drops the IP |
 
 ## Components
 
 | Host | Where | Spec | Role |
 |------|-------|------|------|
-| Windows 10 client | VirtualBox / VMware (local) | 4 GB RAM | Endpoint: Sysmon + Wazuh agent |
-| Wazuh | Cloud VM (e.g. DigitalOcean), Ubuntu 22.04 | 8 GB RAM, 50 GB disk | SIEM / XDR manager + dashboard |
-| TheHive | Cloud VM, Ubuntu 22.04 | 8 GB RAM, 50 GB disk | Case management (Cassandra + Elasticsearch) |
+| Windows 10 client | VirtualBox (local), or cloud on Apple Silicon | 4 GB RAM | Endpoint: Sysmon + Wazuh agent |
+| Wazuh | DigitalOcean droplet, Ubuntu 22.04 | 8 GB RAM, ≥50 GB | SIEM / XDR: manager, indexer, dashboard |
+| TheHive | DigitalOcean droplet, Ubuntu 22.04 | 8 GB RAM, ≥50 GB | Case management (Cassandra + Elasticsearch) |
 | Shuffle | shuffler.io (cloud) | — | SOAR workflow |
+| Ubuntu agent (optional) | Cloud VM | 1 GB RAM, 25 GB | Brute-force target for the active-response demo |
 
 ## Build guide
 
 | Part | Doc | What you do |
 |------|-----|-------------|
-| 1 | [docs/01-architecture.md](docs/01-architecture.md) | Draw the logical diagram and data flow |
-| 2 | [docs/02-install.md](docs/02-install.md) | Windows 10 + Sysmon, cloud firewall, install Wazuh and TheHive |
-| 3 | [docs/03-configure.md](docs/03-configure.md) | Configure Cassandra, Elasticsearch, TheHive; enroll the Wazuh agent |
-| 4 | [docs/04-telemetry-and-detection.md](docs/04-telemetry-and-detection.md) | Ingest Sysmon, enable archives, write the Mimikatz rule |
-| 5 | [docs/05-shuffle-automation.md](docs/05-shuffle-automation.md) | Build the Shuffle workflow: VirusTotal, TheHive, email |
-| + | [docs/06-active-response.md](docs/06-active-response.md) | Optional: automated response (block an IP) |
+| 1 | [Architecture](docs/01-architecture.md) | Draw the logical diagram and data flow |
+| 2 | [Install](docs/02-install.md) | Windows 10 + Sysmon, cloud firewall, install Wazuh and TheHive |
+| 3 | [Configure](docs/03-configure.md) | Cassandra, Elasticsearch, TheHive; Wazuh credentials; enroll the agent |
+| 4 | [Telemetry & detection](docs/04-telemetry-and-detection.md) | Ingest Sysmon, archive everything, write and test the Mimikatz rule |
+| 5 | [Shuffle automation](docs/05-shuffle-automation.md) | Webhook → regex → VirusTotal → TheHive → email |
+| 5+ | [Active response](docs/06-active-response.md) | Wazuh API + User Input to block an IP, plus the video's homework |
+
+Each doc ends with a **checkpoint** list so you know the part is done.
 
 ## Repo layout
 
 ```
+docs/                                 # step-by-step guide, Parts 1–5
 configs/
-  windows/ossec-agent-sysmon.xml      # agent: collect Sysmon channel
+  windows/ossec-agent-sysmon.xml      # agent: collect the Sysmon channel
   wazuh/local_rules.xml               # custom Mimikatz detection (rule 100002)
-  wazuh/ossec-manager-snippets.xml    # logall + Shuffle integration
+  wazuh/ossec-manager-snippets.xml    # logall, Shuffle integrations, active response
   wazuh/filebeat-archives.yml         # enable archives in Filebeat
   thehive/cassandra.yaml.snippet      # values to change in cassandra.yaml
-  thehive/elasticsearch.yml           # single-node ES for TheHive
-  thehive/jvm.options                 # ES heap limits
-  thehive/application.conf.snippet    # TheHive hostname / baseUrl
+  thehive/elasticsearch.yml           # single-node Elasticsearch for TheHive
+  thehive/jvm.options                 # Elasticsearch 2 GB heap (fixes TheHive login failures)
+  thehive/application.conf.snippet    # TheHive hostname / cluster / baseUrl
 scripts/
   install_wazuh.sh                    # all-in-one Wazuh install
-  install_thehive.sh                  # Java, Cassandra, Elasticsearch, TheHive 5
-  configure_thehive.sh                # applies the configs above using your IP
-  install_wazuh_agent.ps1             # Windows agent install
-  install_sysmon.ps1                  # Windows Sysmon install
-  send_test_alert.py                  # fires a sample Wazuh alert at your Shuffle webhook
+  install_thehive.sh                  # Java, Cassandra, Elasticsearch, TheHive 5 (checksum-verified)
+  configure_thehive.sh                # applies the TheHive configs using your IP
+  install_sysmon.ps1                  # Windows: Sysmon + sysmon-modular config
+  install_wazuh_agent.ps1             # Windows: agent install + Sysmon channel
+  send_test_alert.py                  # post a sample alert to your Shuffle webhook
+  validate.py                         # config checks (run in CI)
 shuffle/
-  workflow.md                         # node-by-node Shuffle workflow
-  thehive_alert_body.json             # TheHive "Create alert" body
-  email_template.txt
-samples/wazuh_mimikatz_alert.json     # sample alert payload for testing
+  workflow.md                         # node-by-node workflows (Mimikatz + IP block)
+  thehive_alert_body.json             # TheHive "Create alert" fields
+  email_template.txt                  # analyst email
+samples/
+  wazuh_mimikatz_alert.json           # sample rule-100002 alert
+  wazuh_ssh_bruteforce_alert.json     # sample level-5 SSH alert with srcip
 ```
 
 ## Quick start
 
 ```bash
-# On the Wazuh VM
-sudo bash scripts/install_wazuh.sh          # prints admin password at the end
+# Wazuh droplet
+git clone https://github.com/Kirtiiiiiiiii/soc-automation-lab && cd soc-automation-lab
+sudo bash scripts/install_wazuh.sh               # save the admin password it prints
 
-# On the TheHive VM
+# TheHive droplet
+git clone https://github.com/Kirtiiiiiiiii/soc-automation-lab && cd soc-automation-lab
 sudo bash scripts/install_thehive.sh
 sudo bash scripts/configure_thehive.sh <THEHIVE_PUBLIC_IP>
 ```
 
 ```powershell
-# On the Windows 10 VM (Admin PowerShell)
+# Windows 10 VM (Admin PowerShell)
 .\scripts\install_sysmon.ps1
 .\scripts\install_wazuh_agent.ps1 -WazuhManager <WAZUH_PUBLIC_IP> -AgentName mydfir
 ```
 
-Then follow Parts 4 and 5 to add the rule and build the workflow. Test the pipeline end-to-end without
-running Mimikatz:
+Then add the rule (Part 4) and build the Shuffle workflow (Part 5).
+
+### Test without running Mimikatz
 
 ```bash
-python3 scripts/send_test_alert.py https://shuffler.io/api/v1/hooks/webhook_XXXX
+python3 scripts/send_test_alert.py https://shuffler.io/api/v1/hooks/webhook_XXXX               # Mimikatz alert
+python3 scripts/send_test_alert.py https://shuffler.io/api/v1/hooks/webhook_YYYY --sample ssh   # SSH brute-force alert
+python3 scripts/send_test_alert.py --dry-run                                                    # just print it
 ```
 
-The sample's hashes are placeholders, so VirusTotal will return "not found" for them. That still proves
-the webhook → regex → TheHive → email path works.
-
-Validate the repo locally (also runs in GitHub Actions on every push):
+The sample hashes and IPs are placeholders (documentation ranges), so VirusTotal returns "not found".
+That still exercises webhook → regex → TheHive → email.
 
 ```bash
-python3 scripts/validate.py
+python3 scripts/validate.py     # also runs in GitHub Actions on every push
 ```
+
+## Firewall summary
+
+| Port | Host | Source | Why |
+|------|------|--------|-----|
+| All TCP/UDP | Wazuh, TheHive | **your IP** | SSH, dashboard (443), agent (1514/1515) |
+| 9000/TCP | TheHive | All IPv4 (**temporary**) | Shuffle cloud creates alerts |
+| 55000/TCP | Wazuh | Shuffle | Wazuh API for active response |
+
+Close the temporary rules when you're done testing.
 
 ## Security notes
 
-- Lock the cloud firewall to **your own public IP** only (SSH 22, 443 Wazuh, 9000 TheHive); open
-  1514/1515 for the agent only from your IP.
-- Run Mimikatz only inside the isolated lab VM. Exclude the download folder from Defender only on that VM.
-- Never commit API keys, webhook URLs or passwords. Copy `.env.example` to `.env` (it is git-ignored).
+- Run Mimikatz only inside the isolated lab VM. Re-enable Defender and browser protection afterwards.
+- Never commit API keys, webhook URLs or passwords. Copy `.env.example` to `.env` (git-ignored).
+- Change TheHive's default `admin@thehive.local` / `secret` password.
+- Tear down droplets when you're not using them to avoid charges.
+
+## Skills demonstrated
+
+SIEM/XDR deployment (Wazuh) · endpoint telemetry (Sysmon) · custom detection engineering (PCRE2,
+MITRE ATT&CK T1003) · log pipeline tuning (archives, Filebeat, index patterns) · SOAR workflow design
+(Shuffle) · threat-intel enrichment (VirusTotal API) · case management (TheHive 5) · automated
+response (Wazuh active response, API/JWT) · cloud networking and firewalling.
 
 ## License
 
